@@ -13,6 +13,7 @@ class ServerService:Service(){
  companion object { @Volatile var running=false
  fun address(c:Context):String? {val cm=c.getSystemService(ConnectivityManager::class.java);val networks=cm.allNetworks.toList();for(t in listOf(NetworkCapabilities.TRANSPORT_WIFI,NetworkCapabilities.TRANSPORT_ETHERNET,NetworkCapabilities.TRANSPORT_CELLULAR)){for(n in networks){if(cm.getNetworkCapabilities(n)?.hasTransport(t)==true){val ip=cm.getLinkProperties(n)?.linkAddresses?.firstOrNull{it.address is Inet4Address}?.address?.hostAddress;if(ip!=null)return ip}}};return java.net.NetworkInterface.getNetworkInterfaces()?.toList()?.filter{it.isUp&&!it.isLoopback}?.flatMap{it.inetAddresses.toList()}?.firstOrNull{it is Inet4Address&&it.isSiteLocalAddress}?.hostAddress} }
  private var server:NanoHTTPD?=null
+ private var remote:RemoteTunnel?=null
  override fun onBind(i:Intent?):IBinder?=null
  private fun enc(s:String)=URLEncoder.encode(s,"UTF-8").replace("+","%20")
  private fun esc(s:String)=android.text.TextUtils.htmlEncode(s)
@@ -64,8 +65,8 @@ class ServerService:Service(){
  val back=if(parts.isEmpty()) "" else "<a href='/?p=${enc(parts.dropLast(1).joinToString("/"))}'>← Volver</a>"
  return newFixedLengthResponse(Response.Status.OK,"text/html; charset=utf-8","""<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Local Server Pro</title><style>body{font:16px system-ui;background:#101827;color:#e5efff;max-width:850px;margin:auto;padding:24px}a{color:#93c5fd;text-decoration:none}.item{display:flex;gap:12px;background:#22334a;margin:10px 0;padding:16px;border-radius:12px;align-items:center}.item span{flex:1;overflow-wrap:anywhere}small{color:#aabbd1}details{margin:12px 0;background:#22334a;padding:12px;border-radius:10px}button,select{padding:10px;margin:6px 0;max-width:100%}input{box-sizing:border-box;width:100%;padding:14px;border-radius:10px;border:1px solid #64748b;background:#172539;color:white}</style><h1>Local Server Pro</h1><p>Archivos compartidos · Gestión local</p><p>${esc(path.ifEmpty{"Inicio"})}</p>$back$space$tools$extra<p><input id="q" placeholder="Buscar archivos" oninput="document.querySelectorAll('.item').forEach(e=>e.hidden=!e.textContent.toLowerCase().includes(this.value.toLowerCase()))"></p><style>.item[hidden]{display:none}</style>$rows</html>""").apply{addHeader("Cache-Control","no-store")}
  }catch(e:Exception){return reply(Response.Status.INTERNAL_ERROR,"Error de acceso")}}
- };try{server!!.start();running=true}catch(e:Exception){stopSelf()};return START_NOT_STICKY
+ };try{server!!.start();running=true;remote=RemoteTunnel(this,root).also{it.start()}}catch(e:Exception){stopSelf()};return START_NOT_STICKY
  }
- override fun onDestroy(){server?.stop();server=null;running=false;super.onDestroy()}
+ override fun onDestroy(){remote?.stop();remote=null;server?.stop();server=null;running=false;super.onDestroy()}
  override fun onTimeout(startId:Int,fgsType:Int){stopSelf()}
 }

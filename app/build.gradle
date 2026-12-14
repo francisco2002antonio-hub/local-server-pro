@@ -11,8 +11,8 @@ android {
         applicationId 'mx.localserver.pro'
         minSdk 26
         targetSdk 35
-        versionCode 9
-        versionName '3.0.0-alpha5'
+        versionCode 10
+        versionName '3.0.0-alpha6'
     }
 
     signingConfigs {
@@ -42,6 +42,7 @@ android {
 }
 
 dependencies {
+    implementation "com.squareup.okhttp3:okhttp:4.12.0"
     implementation 'org.nanohttpd:nanohttpd:2.3.1'
     implementation 'androidx.documentfile:documentfile:1.0.1'
     implementation "com.google.zxing:core:3.5.3"
